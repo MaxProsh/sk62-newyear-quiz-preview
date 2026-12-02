@@ -19,15 +19,19 @@
   const cash = n => rub.format(n) + ' ₽';
   const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const attr = (name, value) => ' ' + name + '="' + esc(value) + '"';
-  const safeURL = value => {
+  const localImage = value => {
     if (!value) return '';
     try {
       const url = new URL(value, document.baseURI);
-      return ['https:', 'http:'].includes(url.protocol) || (location.protocol === 'file:' && url.protocol === 'file:') ? url.href : '';
+      if (location.protocol === 'file:') {
+        const directory = new URL('./', document.baseURI);
+        return url.protocol === 'file:' && url.host === directory.host && url.pathname.startsWith(directory.pathname) ? url.href : '';
+      }
+      return ['https:', 'http:'].includes(url.protocol) && url.origin === location.origin ? url.href : '';
     } catch { return ''; }
   };
   const initial = () => ({
-    route: '', page: 'welcome', step: 0, chosen: null, refinement: null, area: [], rooms: [],
+    route: '', page: 'welcome', step: 0, chosen: null, detailOrigin: '', contactOrigin: '', refinement: null, area: [], rooms: [],
     any: { area: false, rooms: false }, cap: null, budgetMode: '', customText: ''
   });
   let state = initial();
@@ -35,8 +39,16 @@
   function button(action, label, cls = 'btn btn-secondary', extra = '') {
     return '<button type="button" class="' + cls + '"' + attr('data-action', action) + extra + '>' + esc(label) + '</button>';
   }
+  function allLots() {
+    return Array.isArray(window.QUIZ_DATA) ? window.QUIZ_DATA : [];
+  }
   function catalog() {
-    return (Array.isArray(window.QUIZ_DATA) ? window.QUIZ_DATA : []).filter(lot => lot.kind === routes[state.route].kind);
+    return allLots().filter(lot => lot.kind === routes[state.route]?.kind);
+  }
+  function track(event, extra = {}) {
+    const fromWelcome = state.detailOrigin === 'welcome' && ['detail', 'contact', 'success'].includes(state.page);
+    const route = fromWelcome ? 'welcome' : state.route || 'welcome';
+    window.dispatchEvent(new CustomEvent('sk62:quiz', { detail: { event, route, ...extra } }));
   }
   function notice(text) {
     return '<p class="field-error" id="quiz-error" role="alert">' + esc(text) + '</p>';
@@ -78,10 +90,21 @@
   function choice(key, value, label, active) {
     return button('select', label, 'choice', attr('data-filter', key) + attr('data-value', value) + attr('aria-pressed', active));
   }
+  function flatLocations() {
+    return Array.isArray(window.QUIZ_LOCATIONS) ? window.QUIZ_LOCATIONS : [];
+  }
+  function locationChoice(location) {
+    const photo = localImage(location.photo);
+    return '<button type="button" class="choice location-choice" data-action="select" data-filter="area"' +
+      attr('data-value', location.id) + attr('aria-pressed', state.area.includes(location.id)) + '>' +
+      (photo ? '<img class="location-photo" alt=""' + attr('src', photo) + '>' : '') + '<span class="location-copy"><strong class="location-label">' +
+      esc(location.label) + '</strong><span class="location-address">' + esc(location.address) + '</span></span></button>';
+  }
   function stepPage() {
     state.page = 'step';
     const route = routes[state.route];
     const step = state.refinement?.filter || route.steps[state.step];
+    const chooseLocations = step === 'area' && route.kind === 'flat';
     let title, lead, choices, extra = '';
     if (step === 'budget') {
       title = 'Какую сумму рассматриваете?';
@@ -91,6 +114,11 @@
       extra = '<div class="form-field custom-budget" id="custom-budget"' + (state.budgetMode === 'custom' ? '' : ' hidden') +
         '><label for="budget-value">Максимальная стоимость, ₽</label><input id="budget-value" type="text" inputmode="numeric" placeholder="Например, 6 500 000" maxlength="16"' +
         attr('value', state.customText) + '></div>';
+    } else if (chooseLocations) {
+      title = 'В каком жилом комплексе хотите посмотреть квартиры?';
+      lead = 'Можно выбрать несколько жилых комплексов.';
+      choices = flatLocations().map(locationChoice);
+      extra = button('skip-location', 'Пропустить, подойдёт любой ЖК', 'text-link skip-location');
     } else {
       const isRooms = step === 'rooms';
       title = isRooms ? 'Сколько комнат рассматриваете?' : 'Где хотите посмотреть варианты?';
@@ -101,7 +129,7 @@
       choices.push(choice(step, '*', isRooms ? 'Любая планировка' : 'Любой район', state.any[step]));
     }
     const last = state.step === route.steps.length - 1;
-    layout(names[route.kind], title, lead, '<div class="choice-grid" role="group"' + attr('aria-label', title) + '>' + choices.join('') +
+    layout(names[route.kind], title, lead, '<div class="choice-grid' + (chooseLocations ? ' location-grid' : '') + '" role="group"' + attr('aria-label', title) + '>' + choices.join('') +
       '</div>' + extra + '<div class="flow-actions">' + button('next', state.refinement ? 'Применить фильтр' : last ? 'Показать варианты' : 'Далее', 'btn btn-primary') + '</div>',
       state.refinement ? '' : 'Шаг ' + (state.step + 1) + ' из ' + route.steps.length);
   }
@@ -140,7 +168,8 @@
         state.cap = number;
       }
     } else if (!state[filter].length && !state.any[filter]) {
-      return setError(filter === 'rooms' ? 'Выберите число комнат или любую планировку.' : 'Выберите район или вариант «Любой район».');
+      const locationMessage = route.kind === 'flat' ? 'Выберите жилой комплекс или пропустите этот вопрос.' : 'Выберите район или вариант «Любой район».';
+      return setError(filter === 'rooms' ? 'Выберите число комнат или любую планировку.' : locationMessage);
     }
     if (state.refinement) { state.refinement = null; resultsPage(); }
     else if (state.step === route.steps.length - 1) resultsPage();
@@ -148,12 +177,16 @@
   }
   const hasPrice = lot => Number.isFinite(lot.price) && lot.price > 0;
   function matches(lot) {
-    return (!state.area.length || state.area.includes(lot.areaName)) && (!state.rooms.length || (Number.isInteger(lot.rooms) && state.rooms.includes(String(lot.rooms))));
+    const locationKey = lot.kind === 'flat' ? lot.locationId : lot.areaName;
+    return (!state.area.length || state.area.includes(locationKey)) && (!state.rooms.length || (Number.isInteger(lot.rooms) && state.rooms.includes(String(lot.rooms))));
   }
   function summary() {
     const parts = [];
     if (state.rooms.length) parts.push(state.rooms.map(n => roomNames[Number(n)]).join(', '));
-    if (state.area.length) parts.push(state.area.join(', '));
+    if (state.area.length) {
+      const labels = routes[state.route]?.kind === 'flat' ? flatLocations().filter(location => state.area.includes(location.id)).map(location => location.label) : state.area;
+      if (labels.length) parts.push(labels.join(', '));
+    }
     if (state.cap) parts.push('до ' + cash(state.cap));
     return parts.join(' · ') || 'Все варианты по выбранному типу недвижимости';
   }
@@ -166,29 +199,61 @@
   function lotLocation(lot) {
     return [lot.project, lot.address, lot.number ? '№ ' + String(lot.number).replace(/^№\s*/, '') : ''].filter(Boolean).join(' · ');
   }
-  function card(lot) {
-    const plan = safeURL(lot.plan);
-    const image = lot.kind === 'flat' && plan ? plan : safeURL(lot.photo) || plan;
-    const official = safeURL(lot.url);
+  function priceBlock(lot) {
     const priceNote = lot.priceNote || (lot.priceKind === 'catalog' ? 'Цена из каталога застройщика. Цену по акции нужно уточнить.' : '');
-    const promo = lot.promo === 'list' ? 'Новогодняя подборка' : lot.promo === 'meter' ? 'Акция «Новогодние скидки»' : '';
-    return '<article class="lot-card">' + (image ? '<img class="lot-image' + (image === plan ? ' lot-plan' : '') + '" loading="lazy" alt=""' + attr('src', image) + '>' : '') +
-      '<div class="lot-body"><p class="lot-kicker">' + esc(promo) + '</p><h2 class="lot-title">' + esc(lotTitle(lot)) + '</h2><p class="lot-note">' + esc(lotLocation(lot)) +
-      '</p>' + (lot.example ? '<strong class="demo-note">Пример для согласования</strong>' : '') +
+    return (lot.example ? '<strong class="demo-note">Пример для согласования</strong>' : '') +
       '<p class="lot-price">' + esc(hasPrice(lot) ? cash(lot.price) : 'Цена по запросу') + '</p>' +
-      (priceNote ? '<p class="lot-note price-note">' + esc(priceNote) + '</p>' : '') +
-      (plan ? '<a class="text-link"' + attr('href', plan) + ' target="_blank" rel="noopener">Открыть планировку</a>' : '') +
+      (priceNote ? '<p class="lot-note price-note">' + esc(priceNote) + '</p>' : '');
+  }
+  function lotImage(lot) {
+    return lot.kind === 'flat' ? localImage(lot.plan) || localImage(lot.photo) : localImage(lot.photo) || localImage(lot.plan);
+  }
+  function card(lot) {
+    const image = lotImage(lot);
+    const plan = image && image === localImage(lot.plan);
+    const promo = lot.promo === 'list' ? 'Новогодняя подборка' : lot.promo === 'meter' ? 'Акция «Новогодние скидки»' : '';
+    return '<article class="lot-card">' + (image ? '<img class="lot-image' + (plan ? ' lot-plan' : '') + '" loading="lazy" alt=""' + attr('src', image) + '>' : '') +
+      '<div class="lot-body"><p class="lot-kicker">' + esc(promo) + '</p><h2 class="lot-title">' + esc(lotTitle(lot)) + '</h2><p class="lot-note">' + esc(lotLocation(lot)) +
+      '</p>' + priceBlock(lot) +
+      button('detail', plan ? 'Посмотреть планировку' : 'Посмотреть объект', 'text-link lot-detail-trigger', attr('data-lot', lot.id)) +
       button('contact', 'Уточнить цену и наличие', 'btn btn-primary', attr('data-lot', lot.id)) +
-      (official ? '<a class="text-link lot-source"' + attr('href', official) + ' target="_blank" rel="noopener noreferrer">На сайте застройщика</a>' : '') + '</div></article>';
+      '</div></article>';
+  }
+  function detailPage(lotID, origin) {
+    const lot = allLots().find(item => String(item.id) === lotID);
+    if (!lot) return;
+    state.page = 'detail';
+    state.chosen = lot;
+    state.detailOrigin = origin;
+    const image = lotImage(lot);
+    const isPlan = image && image === localImage(lot.plan);
+    const caption = (isPlan ? 'Планировка' : 'Фото объекта') + ' · ' + lotLocation(lot);
+    const picture = image ? '<figure class="lot-detail"><img class="lot-detail-image"' + attr('src', image) +
+      attr('alt', caption) + '><figcaption class="lot-detail-caption">' + esc(caption) + '</figcaption></figure>' : '';
+    const returnLabel = origin === 'welcome' ? 'К началу подбора' : 'Назад к подборке';
+    layout('Карточка объекта', lotTitle(lot), lotLocation(lot), picture + '<div class="lot-detail-price">' + priceBlock(lot) +
+      '</div><p class="lot-note">Наличие и действующие условия покупки уточняет отдел продаж.</p><div class="flow-actions detail-actions">' +
+      button('contact', 'Уточнить цену и наличие', 'btn btn-primary', attr('data-lot', lot.id)) + button('listing', returnLabel) + '</div>');
+    track('lot_view', { lot_id: lot.id, kind: lot.kind, from: origin });
+  }
+  function returnToListing() {
+    const lotID = state.chosen?.id;
+    if (state.detailOrigin === 'welcome' || !routes[state.route]) showWelcome();
+    else resultsPage();
+    if (lotID) {
+      const source = Array.from(root.querySelectorAll('button[data-action="detail"]')).find(el => el.dataset.lot === String(lotID));
+      source?.focus();
+    }
   }
   function resetButtons() {
     const active = [];
     if (state.cap) active.push(['budget', 'Посмотреть любой бюджет']);
-    if (state.area.length) active.push(['area', 'Посмотреть другие районы']);
+    if (state.area.length) active.push(['area', routes[state.route]?.kind === 'flat' ? 'Посмотреть все ЖК' : 'Посмотреть другие районы']);
     if (state.rooms.length) active.push(['rooms', 'Посмотреть все планировки']);
     return active.map(([filter, label]) => button('relax', label, 'btn btn-secondary', attr('data-filter', filter))).join('');
   }
   function resultsPage() {
+    if (!routes[state.route]) return showWelcome();
     state.page = 'results';
     state.chosen = null;
     const considered = catalog().filter(matches);
@@ -198,17 +263,20 @@
     const list = matched.length ? '<div class="result-grid">' + matched.map(card).join('') + '</div>' :
       '<p class="flow-lead">Можно изменить один параметр или попросить отдел продаж проверить другие предложения.</p>';
     const more = unknown.length ? '<section class="more-results"><h2>Варианты с ценой по запросу</h2><p class="lot-note">Совпадают по остальным параметрам. Соответствие бюджету нужно уточнить.</p><div class="result-grid">' + unknown.map(card).join('') + '</div></section>' : '';
-    const filters = [['area', 'Уточнить район'], ['budget', 'Уточнить бюджет']];
+    const filters = [['area', routes[state.route].kind === 'flat' ? 'Уточнить жилой комплекс' : 'Уточнить район'], ['budget', 'Уточнить бюджет']];
     if (routes[state.route].kind === 'flat') filters.push(['rooms', 'Изменить планировку']);
     const refinements = filters.map(([filter, label]) => button('refine', label, 'btn btn-secondary', attr('data-filter', filter))).join('');
     const actions = (matched.length ? '' : resetButtons()) + (!matched.length ? button('contact', 'Запросить индивидуальный подбор', 'btn btn-primary') : '') +
       button('restart', 'Начать заново', 'text-link');
     layout('Результат подбора', title, '', '<p class="result-filters">' + esc(summary()) + '</p><div class="flow-actions refinement-actions" role="group" aria-label="Уточнить параметры">' + refinements + '</div>' + list + more +
       '<p class="lot-note">Актуальную цену, наличие и применимость акции проверяет отдел продаж.</p><div class="flow-actions">' + actions + '</div>');
+    track('results_view', { matched_count: matched.length, unknown_price_count: unknown.length, kind: routes[state.route].kind });
   }
   function contactPage(lotID) {
+    state.contactOrigin = state.page === 'detail' ? 'detail' : 'results';
+    if (state.contactOrigin === 'results') state.detailOrigin = 'results';
     state.page = 'contact';
-    state.chosen = catalog().find(lot => String(lot.id) === lotID) || null;
+    state.chosen = allLots().find(lot => String(lot.id) === lotID) || null;
     const lot = state.chosen;
     const lead = lot ? [lotTitle(lot), lotLocation(lot)].filter(Boolean).join(' · ') : summary();
     const demo = lot?.example ? '<p class="demo-note">Пример для согласования</p>' : '';
@@ -217,6 +285,7 @@
       '<div class="form-field"><label for="quiz-phone">Номер телефона</label><input id="quiz-phone" type="tel" inputmode="tel" autocomplete="off" placeholder="+7 (___) ___-__-__" maxlength="24"></div>' +
       '<div class="flow-actions"><button type="submit" class="btn btn-primary">Проверить отправку</button>' +
       button('test', 'Пройти с тестовым номером', 'btn btn-secondary') + '</div></form>');
+    track('contact_open', { lot_id: lot?.id ?? null, kind: lot?.kind || routes[state.route]?.kind, from: state.contactOrigin });
   }
   function finish() {
     const input = root.querySelector('#quiz-phone');
@@ -225,8 +294,13 @@
     if (!/^\+?[\d\s()\-]+$/.test(phone) || !/^[78]\d{10}$/.test(digits)) return setError('Введите 11 цифр российского номера, начиная с +7 или 8.', input);
     input.value = '';
     state.page = 'success';
+    const fromLot = state.chosen && state.contactOrigin === 'detail';
+    const returnLabel = state.detailOrigin === 'welcome' ? 'К началу подбора' : 'Вернуться к вариантам';
     layout('Проверка завершена', 'Демонстрационная заявка готова', 'Номер не сохранён. Отдел продаж не получал заявку и звонить не будет.',
-      '<div class="flow-actions">' + button('results', 'Вернуться к вариантам', 'btn btn-primary') + button('restart', 'Начать заново', 'btn btn-secondary') + '</div>');
+      '<div class="flow-actions">' + (fromLot ? button('back', 'Вернуться к объекту', 'btn btn-primary') : '') +
+      button('listing', returnLabel, fromLot ? 'btn btn-secondary' : 'btn btn-primary') +
+      (state.detailOrigin !== 'welcome' ? button('restart', 'Начать заново', 'btn btn-secondary') : '') + '</div>');
+    track('demo_complete', { lot_id: state.chosen?.id ?? null, demo: true });
   }
   function back() {
     if (state.refinement) {
@@ -235,7 +309,11 @@
       return resultsPage();
     }
     if (state.page === 'results') return stepPage();
-    if (state.page === 'contact' || state.page === 'success') return resultsPage();
+    if (state.page === 'detail') return returnToListing();
+    if (state.page === 'contact' || state.page === 'success') {
+      if (state.contactOrigin === 'detail' && state.chosen) return detailPage(String(state.chosen.id), state.detailOrigin);
+      return returnToListing();
+    }
     if (state.step > 0) { state.step -= 1; stepPage(); }
     else showWelcome();
   }
@@ -247,13 +325,20 @@
       state.route = el.dataset.start;
       state.step = 0;
       stepPage();
+      track('quiz_start', { kind: routes[state.route].kind });
       return;
     }
     switch (el.dataset.action) {
       case 'back': back(); break;
       case 'select': selectOption(el); break;
+      case 'skip-location':
+        state.area = [];
+        state.any.area = true;
+        advance();
+        break;
       case 'next': advance(); break;
-      case 'results': resultsPage(); break;
+      case 'listing': returnToListing(); break;
+      case 'detail': detailPage(el.dataset.lot, state.page === 'welcome' ? 'welcome' : 'results'); break;
       case 'refine': {
         const { area, rooms, any, cap, budgetMode, customText } = state;
         state.refinement = { filter: el.dataset.filter, before: { area: [...area], rooms: [...rooms], any: { ...any }, cap, budgetMode, customText } };
