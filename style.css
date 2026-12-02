@@ -111,6 +111,11 @@ footer { color: var(--muted); font-size: 13px; padding: 20px 0 27px; display: fl
 .location-copy { display: grid; gap: 3px; padding: 9px 5px; width: 100%; text-align: left; }
 .location-label { font-size: 16px; }
 .location-address { color: var(--muted); font-size: 13px; font-weight: 450; line-height: 1.38; }
+.choice-grid.room-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.room-choice { min-width: 0; padding: 6px; }
+.room-icon { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: contain; background: white; border-radius: 4px; }
+.room-label { display: block; padding: 9px 4px 4px; }
+.room-grid .choice[data-value="*"] { grid-column: 1 / -1; justify-self: start; min-height: 44px; padding: 9px 15px; }
 .skip-location { display: inline-block; margin-bottom: 3px; }
 .lot-detail { margin: 12px 0 16px; }
 .lot-detail-image { width: 100%; height: auto; max-height: 65vh; object-fit: contain; display: block; background: #f5f8fc; border-radius: 10px; }
@@ -167,7 +172,7 @@ input:not([type="checkbox"]):not([type="radio"]), select { display: block; width
   .start-option { min-height: 49px; padding-block: 7px; }
   .other-kinds { font-size: 13px; column-gap: 9px; padding-top: 10px; }
   .choice-grid { grid-template-columns: 1fr; }
-  .choice-grid.location-grid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
+  .choice-grid.location-grid,.choice-grid.room-grid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
   footer { flex-direction: column; gap: 5px; }
   .flow-body { max-width: 520px; }
   .flow-lead { font-size: 16px; }

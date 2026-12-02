@@ -14,6 +14,7 @@
   };
   const names = { flat: 'Квартира', parking: 'Машино-место', commercial: 'Коммерческое помещение' };
   const roomNames = ['Студия', '1-комнатная', '2-комнатная', '3-комнатная'];
+  const roomIcons = ['studio.webp', 'one.webp', 'two.webp', 'three.webp'];
   const caps = { flat: [3000000, 5000000, 8000000, 12000000], parking: [1000000, 1500000, 2000000], commercial: [5000000, 10000000, 20000000] };
   const rub = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 2 });
   const cash = n => rub.format(n) + ' ₽';
@@ -100,6 +101,13 @@
       (photo ? '<img class="location-photo" alt=""' + attr('src', photo) + '>' : '') + '<span class="location-copy"><strong class="location-label">' +
       esc(location.label) + '</strong><span class="location-address">' + esc(location.address) + '</span></span></button>';
   }
+  function roomChoice(label, index) {
+    const value = String(index);
+    return '<button type="button" class="choice room-choice" data-action="select" data-filter="rooms"' +
+      attr('data-value', value) + attr('aria-pressed', state.rooms.includes(value)) + '>' +
+      '<img class="room-icon" alt=""' + attr('src', './assets/rooms/' + roomIcons[index]) + '>' +
+      '<span class="room-label">' + esc(label) + '</span></button>';
+  }
   function stepPage() {
     state.page = 'step';
     const route = routes[state.route];
@@ -119,17 +127,21 @@
       lead = 'Можно выбрать несколько жилых комплексов.';
       choices = flatLocations().map(locationChoice);
       extra = button('skip-location', 'Пропустить, подойдёт любой ЖК', 'text-link skip-location');
-    } else {
-      const isRooms = step === 'rooms';
-      title = isRooms ? 'Сколько комнат рассматриваете?' : 'Где хотите посмотреть варианты?';
+    } else if (step === 'rooms') {
+      title = 'Сколько комнат рассматриваете?';
       lead = 'Можно выбрать несколько вариантов.';
-      const options = isRooms ? roomNames.map((name, n) => [String(n), name]) :
-        [...new Set(catalog().map(lot => lot.areaName).filter(Boolean))].map(area => [area, area]);
-      choices = options.map(([key, label]) => choice(step, key, label, state[step].includes(key)));
-      choices.push(choice(step, '*', isRooms ? 'Любая планировка' : 'Любой район', state.any[step]));
+      choices = roomNames.map(roomChoice);
+      choices.push(choice(step, '*', 'Любая планировка', state.any[step]));
+    } else {
+      title = 'Где хотите посмотреть варианты?';
+      lead = 'Можно выбрать несколько вариантов.';
+      const areas = [...new Set(catalog().map(lot => lot.areaName).filter(Boolean))];
+      choices = areas.map(area => choice(step, area, area, state[step].includes(area)));
+      choices.push(choice(step, '*', 'Любой район', state.any[step]));
     }
     const last = state.step === route.steps.length - 1;
-    layout(names[route.kind], title, lead, '<div class="choice-grid' + (chooseLocations ? ' location-grid' : '') + '" role="group"' + attr('aria-label', title) + '>' + choices.join('') +
+    const gridClass = chooseLocations ? ' location-grid' : step === 'rooms' ? ' room-grid' : '';
+    layout(names[route.kind], title, lead, '<div class="choice-grid' + gridClass + '" role="group"' + attr('aria-label', title) + '>' + choices.join('') +
       '</div>' + extra + '<div class="flow-actions">' + button('next', state.refinement ? 'Применить фильтр' : last ? 'Показать варианты' : 'Далее', 'btn btn-primary') + '</div>',
       state.refinement ? '' : 'Шаг ' + (state.step + 1) + ' из ' + route.steps.length);
   }
