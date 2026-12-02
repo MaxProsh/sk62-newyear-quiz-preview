@@ -25,11 +25,8 @@ button:disabled { opacity: .52; cursor: default; }
 .masthead { border-bottom: 1px solid var(--line); }
 .masthead-inner, .page { width: min(1280px, calc(100% - clamp(40px, 9vw, 144px))); margin-inline: auto; }
 .masthead-inner { min-height: 80px; display: flex; align-items: center; gap: 25px; }
-.brand { display: inline-flex; gap: 10px; align-items: center; text-decoration: none; color: var(--blue); font-size: 15px; line-height: .96; letter-spacing: -.025em; font-weight: 720; }
-.brand-sign { width: 30px; height: 33px; display: flex; gap: 3px; align-items: end; }
-.brand-sign i { background: var(--blue); width: 8px; height: 72%; transform: skewY(-19deg); }
-.brand-sign i:nth-child(2) { height: 92%; }
-.brand-sign i:last-child { height: 57%; }
+.brand { display: inline-flex; align-items: center; min-height: 44px; }
+.brand img { display: block; width: 170px; height: auto; }
 .city { border-left: 1px solid var(--line); padding-left: 23px; font-size: 14px; color: var(--muted); }
 .review-state { margin-left: auto; border: 1px solid var(--line); border-radius: 20px; color: #435b77; padding: 6px 12px; font-size: 13px; font-weight: 550; }
 #quiz { outline: none; }
@@ -60,10 +57,13 @@ h1 { font-size: clamp(38px, 4.3vw, 65px); line-height: 1.035; letter-spacing: -.
 .other-kinds span { color: var(--muted); }
 .other-kinds button,.text-link,.back-link { padding: 4px 0; border: none; color: var(--blue); background: transparent; text-align: left; text-decoration: underline; text-underline-offset: 3px; }
 .other-kinds button:hover,.text-link:hover,.back-link:hover { color: #06315e; }
-.hero-photo { position: relative; margin: 0; border-radius: 16px; overflow: hidden; min-height: 375px; isolation: isolate; background: #cddce9; }
-.hero-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 67% 50%; }
-.hero-caption { position: absolute; inset: auto 17px 17px 17px; width: fit-content; max-width: calc(100% - 34px); padding: 11px 16px; background: #fff; border-radius: 7px; font-size: 15px; font-weight: 650; }
-.hero-caption span { display: block; color: var(--muted); font-size: 13px; margin-top: 2px; font-weight: 450; }
+.campaign-art { margin: 0; align-self: center; }
+.campaign-art img { display: block; width: 100%; height: auto; border-radius: 14px; background: #07375b; }
+.campaign-art figcaption { margin-top: 14px; padding-left: 13px; border-left: 2px solid #86a9cc; font-size: 14px; line-height: 1.5; color: var(--muted); }
+.campaign-art figcaption strong { display: block; color: var(--ink); font-size: 17px; }
+.campaign-art figcaption p { margin: 2px 0; }
+.campaign-art figcaption b { color: var(--ink); }
+.campaign-art figcaption a { display: inline-block; margin-top: 3px; }
 .rules { border-block: 1px solid var(--line); }
 .rules summary { list-style: none; display: flex; justify-content: space-between; gap: 20px; align-items: center; min-height: 63px; font-size: 16px; font-weight: 600; }
 .rules summary::-webkit-details-marker { display:none; }
@@ -114,21 +114,23 @@ input:not([type="checkbox"]):not([type="radio"]), select { display: block; width
 @media(max-width:680px) {
   .masthead-inner,.page { width: calc(100% - 36px); }
   .masthead-inner { min-height: 60px; gap: 10px; }
-  .brand { font-size: 13px; gap: 6px; }
-  .brand-sign { transform: scale(.85); transform-origin: left center; margin-right: -4px; }
+  .brand img { width: clamp(105px, 33vw, 138px); }
   .city { display: none; }
   .review-state { font-size: 11px; padding: 5px 8px; }
-  .welcome-layout { grid-template-columns: 1fr; padding: 23px 0; gap: 20px; }
-  .intro { padding: 0; }
-  .campaign-date { font-size: 13px; margin-bottom: 12px; }
-  h1 { font-size: clamp(32px,8.5vw,46px); margin-bottom: 12px; }
-  .intro-text { font-size: 16px; line-height: 1.42; margin-bottom: 21px; }
-  .start-title { font-size: 17px; margin-bottom: 10px; }
+  .welcome-layout { grid-template-columns: 1fr; padding: 18px 0 23px; gap: 0; }
+  .intro { display: contents; }
+  .campaign-date { grid-row: 1; font-size: 13px; margin-bottom: 9px; }
+  h1 { font-size: clamp(30px,8.3vw,44px); margin-bottom: 9px; }
+  .intro h1 { grid-row: 2; }
+  .intro-text { grid-row: 3; font-size: 16px; line-height: 1.4; margin-bottom: 14px; }
+  .campaign-art { display: contents; }
+  .campaign-art img { grid-row: 4; width: min(100%,460px); justify-self: center; border-radius: 9px; margin-bottom: 15px; }
+  .campaign-art figcaption { grid-row: 8; font-size: 14px; margin-top: 18px; }
+  .start-title { grid-row: 5; font-size: 17px; margin-bottom: 9px; }
+  .start-options { grid-row: 6; }
+  .other-kinds { grid-row: 7; }
   .start-option { min-height: 49px; padding-block: 7px; }
   .other-kinds { font-size: 13px; column-gap: 9px; padding-top: 10px; }
-  .hero-photo { min-height: 0; height: clamp(150px,53vw,245px); border-radius: 10px; }
-  .hero-caption { inset: auto 10px 10px 10px; font-size: 13px; padding: 6px 10px; }
-  .hero-caption span { font-size: 12px; }
   .rules-grid,.choice-grid { grid-template-columns: 1fr; }
   .rules summary { min-height: 55px; font-size: 15px; }
   .rules-grid { gap: 14px; }

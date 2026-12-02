@@ -9,6 +9,12 @@ window.QUIZ_DATA = [
     promo: 'list', number: '202', plan: 'https://sk62.ru/pictures/38247.png', url: 'https://sk62.ru/flat/178043'
   },
   {
+    id: 'severny-452', kind: 'flat', project: 'ЖК «Северный», корпус 10', address: 'ул. Зубковой',
+    areaName: 'Дашково-Песочня', rooms: 1, sqm: 18.67, price: 2996641, priceKind: 'catalog',
+    priceNote: 'Цена при полной оплате по каталогу на 2 декабря 2026 года.',
+    promo: 'list', number: '452', plan: 'https://sk62.ru/pictures/45120.png', url: 'https://sk62.ru/flat/184451'
+  },
+  {
     id: 'severny-336', kind: 'flat', project: 'ЖК «Северный», корпус 10', address: 'ул. Зубковой',
     areaName: 'Дашково-Песочня', rooms: 2, sqm: 37.77, price: 5626787, priceKind: 'catalog',
     promo: 'meter', number: '336', plan: 'https://sk62.ru/pictures/45318.png', url: 'https://sk62.ru/flat/184335'

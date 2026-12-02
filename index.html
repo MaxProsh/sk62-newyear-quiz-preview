@@ -16,8 +16,7 @@
   <header class="masthead">
     <div class="masthead-inner">
       <a class="brand" href="./" aria-label="Северная Компания — к началу подбора">
-        <span class="brand-sign" aria-hidden="true"><i></i><i></i><i></i></span>
-        <span>Северная<br>Компания</span>
+        <img src="./assets/severnaya-kompaniya.png" width="226" height="67" alt="Северная Компания">
       </a>
       <span class="city">Рязань</span>
       <span class="review-state">Версия для согласования</span>
@@ -31,8 +30,8 @@
       <div class="welcome-layout">
         <section class="intro" aria-labelledby="welcome-title">
           <p class="campaign-date"><span aria-hidden="true"></span> Новогодняя акция · до 31 января 2027</p>
-          <h1 id="welcome-title">Квартира в Рязани по новогодней цене</h1>
-          <p class="intro-text">Посмотрите варианты и сравните цены. Телефон понадобится, только если захотите уточнить наличие.</p>
+          <h1 id="welcome-title">Подберите квартиру в Рязани под свой бюджет</h1>
+          <p class="intro-text">Ответьте на один-два вопроса и посмотрите планировки и цены застройщика. Для просмотра телефон не нужен.</p>
           <h2 class="start-title">С чего начнём подбор?</h2>
           <div class="start-options">
             <button type="button" class="start-option" data-start="budget"><span class="option-icon icon-budget" aria-hidden="true">₽</span><span>Уложиться в бюджет</span><i class="forward" aria-hidden="true"></i></button>
@@ -41,9 +40,17 @@
           </div>
           <div class="other-kinds"><span>Ещё в акции</span><button type="button" data-start="parking">Машино-места</button><button type="button" data-start="commercial">Коммерческие помещения</button></div>
         </section>
-        <figure class="hero-photo">
-          <img src="https://sk62.ru/pictures/50838.jpg" alt="Зимний вид жилого дома «Тринити»" referrerpolicy="no-referrer" fetchpriority="high">
-          <figcaption class="hero-caption">Жилой дом «Тринити» <span>Московский район · ул. Новаторов</span></figcaption>
+        <figure class="campaign-art">
+          <img src="./assets/novogodnie-kvartiry-600.webp"
+               srcset="./assets/novogodnie-kvartiry-600.webp 600w, ./assets/novogodnie-kvartiry-1200.webp 1200w"
+               sizes="(max-width: 680px) min(100vw - 36px, 460px), (max-width: 850px) 40vw, (max-width: 1420px) 43vw, 600px"
+               width="1200" height="900" alt="Новогодние квартиры от 3 млн рублей. Северная Компания" fetchpriority="high">
+          <figcaption>
+            <strong>Однокомнатная в ЖК «Северный»</strong>
+            <p>Квартира № 452 · 18,67 м² · 24-й этаж</p>
+            <p><b>2 996 641 ₽</b> при полной оплате. Цена на 2 декабря 2026 года.</p>
+            <a href="https://sk62.ru/flat/184451" target="_blank" rel="noopener noreferrer">Посмотреть планировку и текущую цену</a>
+          </figcaption>
         </figure>
       </div>
     </template>
